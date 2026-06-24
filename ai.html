@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 나의 미니 스마트팜</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', 'Poppins', sans-serif;
+            background-color: #f4f7f5;
+        }
+    </style>
+</head>
+<body class="min-height-screen pb-12">
+
+    <!-- 상단 네비게이션 바 -->
+    <nav class="bg-emerald-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-seedling text-2xl text-emerald-200"></i>
+                    <span class="font-bold text-xl tracking-wider">나의 미니 스마트팜</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span id="user-badge" class="bg-emerald-700 px-3 py-1 rounded-full text-xs font-medium">안전한 브라우저 저장소 사용 중</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 왼쪽: 데이터 입력 및 AI 분석 창 (5컬럼) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+                    <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-500"></i>
+                        새로운 식물 진단하기
+                    </h2>
+                    
+                    <form id="farm-form" class="space-y-5">
+                        <!-- 1. 식물 사진 등록 (필수) -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">식물 사진 등록 <span class="text-rose-500">*필수</span></label>
+                            <div class="relative group">
+                                <input type="file" id="plant-image-input" accept="image/*" class="hidden" required>
+                                <label for="plant-image-input" id="drop-zone" class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-200 hover:border-emerald-500 bg-emerald-50/30 hover:bg-emerald-50/80 rounded-xl h-64 cursor-pointer transition-all duration-200 overflow-hidden relative">
+                                    <div id="upload-placeholder" class="text-center space-y-2 z-10 p-4">
+                                        <i class="fa-solid fa-camera text-4xl text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                                        <p class="text-sm font-medium text-slate-600">이곳을 클릭하거나 사진을 드래그하세요</p>
+                                        <p class="text-xs text-slate-400">PNG, JPG, JPEG 형식 지원</p>
+                                    </div>
+                                    <!-- 원본 비율 유지(object-contain) 및 배경을 부드러운 회색조로 채워 짤림 현상 완전 방지 -->
+                                    <img id="image-preview" class="absolute inset-0 w-full h-full object-contain bg-slate-900/5 rounded-xl hidden" alt="식물 미리보기">
+                                    <!-- 사진 삭제 버튼 -->
+                                    <button type="button" id="btn-remove-image" class="absolute top-3 right-3 bg-rose-500 hover:bg-rose-600 text-white p-2 rounded-full shadow-lg transition-colors hidden z-20">
+                                        <i class="fa-solid fa-trash-can text-sm"></i>
+                                    </button>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 2. 환경 정보 (선택) -->
+                        <div class="space-y-4 pt-2 border-t border-slate-100">
+                            <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-temperature-three-quarters text-emerald-500"></i>
+                                주변 환경 정보 입력 <span class="text-xs font-normal text-slate-400">(선택)</span>
+                            </h3>
+
+                            <!-- 온도 슬라이더 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs text-slate-500">온도 (Temperature)</span>
+                                    <span id="temp-val" class="text-sm font-bold text-emerald-600">미지정</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <input type="range" id="temp-input" min="0" max="45" value="22" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                                    <button type="button" id="btn-toggle-temp" class="text-xs px-2 py-1 bg-slate-200 text-slate-600 rounded hover:bg-slate-300">포함</button>
+                                </div>
+                            </div>
+
+                            <!-- 습도 슬라이더 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs text-slate-500">습도 (Humidity)</span>
+                                    <span id="humidity-val" class="text-sm font-bold text-emerald-600">미지정</span>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <input type="range" id="humidity-input" min="0" max="100" value="50" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                                    <button type="button" id="btn-toggle-humidity" class="text-xs px-2 py-1 bg-slate-200 text-slate-600 rounded hover:bg-slate-300">포함</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. 전송 버튼 -->
+                        <button type="submit" id="btn-analyze" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-colors duration-200 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-microchip"></i>
+                            AI 생장태 분석 및 기록하기
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 분석 결과 및 히스토리 내역 (7컬럼) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- 실시간 분석 피드백 박스 -->
+                <div id="feedback-panel" class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 relative overflow-hidden min-h-[250px] flex flex-col justify-between">
+                    <div class="absolute -right-10 -top-10 text-slate-50 opacity-10 pointer-events-none">
+                        <i class="fa-solid fa-notes-medical text-[200px]"></i>
+                    </div>
+
+                    <div id="feedback-init-state" class="text-center py-12 my-auto">
+                        <i class="fa-solid fa-spa text-5xl text-emerald-200 mb-3 animate-bounce"></i>
+                        <h3 class="text-lg font-bold text-slate-700">식물 진단 대기 중</h3>
+                        <p class="text-slate-400 text-sm mt-1">왼쪽 폼에 식물 사진과 환경 정보를 입력한 후<br>분석 버튼을 눌러 피드백을 받아보세요.</p>
+                    </div>
+
+                    <!-- 로딩 상태 스피너 -->
+                    <div id="feedback-loading-state" class="hidden text-center py-12 my-auto">
+                        <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-emerald-500 border-t-transparent mb-4"></div>
+                        <h3 class="text-lg font-bold text-slate-700">AI가 식물 상태를 정밀 진단 중입니다...</h3>
+                        <p class="text-slate-400 text-sm mt-1">이미지 분석 알고리즘과 온습도 조합 데이터를 검토하고 있습니다.</p>
+                    </div>
+
+                    <!-- 실제 결과 표시창 -->
+                    <div id="feedback-result-state" class="hidden space-y-4">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                    <i class="fa-solid fa-circle-check"></i> 진단 완료
+                                </div>
+                                <h3 class="text-xl font-bold text-slate-800 mt-2" id="res-plant-title">반려 식물 종합 진단서</h3>
+                                <p class="text-xs text-slate-400" id="res-date">진단 일시: 2026. 06. 24 08:30</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-500 block">종합 건강 지수</span>
+                                <span id="res-health-score" class="text-3xl font-extrabold text-emerald-600">85점</span>
+                            </div>
+                        </div>
+
+                        <!-- 환경 스냅샷 배지 -->
+                        <div class="flex gap-2 text-xs">
+                            <span id="badge-temp" class="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-md border border-amber-100 flex items-center gap-1">
+                                <i class="fa-solid fa-temperature-three-quarters"></i> 24°C
+                            </span>
+                            <span id="badge-humidity" class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md border border-blue-100 flex items-center gap-1">
+                                <i class="fa-solid fa-droplet"></i> 55%
+                            </span>
+                        </div>
+
+                        <div class="bg-emerald-50/50 rounded-xl p-4 border border-emerald-100 space-y-3">
+                            <div>
+                                <h4 class="text-sm font-bold text-emerald-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-magnifying-glass-chart"></i> 현 상태 분석 (AI Feedback)
+                                </h4>
+                                <p id="res-analysis" class="text-sm text-slate-700 mt-1 leading-relaxed">
+                                    잎사귀의 녹색 톤이 선명하고 고르게 퍼져 있습니다. 다만 끝부분에 미세하게 마름 증상이 관찰되는데, 이는 최근 실내 습도가 다소 건조했던 것이 원인일 수 있습니다.
+                                </p>
+                            </div>
+                            
+                            <div class="pt-2 border-t border-emerald-200/50">
+                                <h4 class="text-sm font-bold text-emerald-800 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-hand-holding-droplet"></i> 관리 처방안 (Action Items)
+                                </h4>
+                                <ul id="res-action" class="list-disc list-inside text-sm text-slate-700 mt-1 space-y-1">
+                                    <li>하루에 한 번씩 분무기로 잎 주변에 공중분무를 해주세요.</li>
+                                    <li>통풍이 잘되는 창가 측으로 30cm 정도 가깝게 옮겨주시면 좋습니다.</li>
+                                    <li>겉흙이 마를 때까지 기다렸다가 시원한 물을 충분히 관수해주세요.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 히스토리 타임라인 목록 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-emerald-500"></i>
+                            생장 히스토리 및 기록 보관소
+                        </h2>
+                        <button id="btn-clear-history" class="text-xs text-rose-500 hover:text-rose-700 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-trash-arrow-up"></i> 전체 기록 삭제
+                        </button>
+                    </div>
+
+                    <!-- 히스토리 비었을 때 상태 -->
+                    <div id="history-empty" class="text-center py-16">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-box-open text-2xl text-slate-300"></i>
+                        </div>
+                        <h3 class="text-sm font-semibold text-slate-500">저장된 진단 기록이 없습니다.</h3>
+                        <p class="text-xs text-slate-400 mt-1">첫 번째 생장 분석을 완료하여 데이터베이스에 기록을 보관해 보세요.</p>
+                    </div>
+
+                    <!-- 실시간 타임라인 그리드/리스트 -->
+                    <div id="history-list" class="space-y-4 max-h-[500px] overflow-y-auto pr-2 hidden">
+                        <!-- 동적으로 아이템 생성됨 -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 사용자 커스텀 알림 토스트 UI (alert() 대체용) -->
+    <div id="toast-message" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg z-50 text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span id="toast-text">알림 내용이 들어갑니다.</span>
+    </div>
+
+    <!-- 스크립트 기능 처리 -->
+    <script>
+        // 1. 상태 전역 변수 설정
+        let plantImageUrl = null;
+        let isTempActive = false;
+        let isHumidityActive = false;
+        
+        const STORAGE_KEY = 'mini_smartfarm_history';
+
+        // DOM 요소 가져오기
+        const dropZone = document.getElementById('drop-zone');
+        const plantImageInput = document.getElementById('plant-image-input');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const imagePreview = document.getElementById('image-preview');
+        const btnRemoveImage = document.getElementById('btn-remove-image');
+
+        const tempInput = document.getElementById('temp-input');
+        const tempVal = document.getElementById('temp-val');
+        const btnToggleTemp = document.getElementById('btn-toggle-temp');
+
+        const humidityInput = document.getElementById('humidity-input');
+        const humidityVal = document.getElementById('humidity-val');
+        const btnToggleHumidity = document.getElementById('btn-toggle-humidity');
+
+        const farmForm = document.getElementById('farm-form');
+        const feedbackPanel = document.getElementById('feedback-panel');
+        const initFeedback = document.getElementById('feedback-init-state');
+        const loadingFeedback = document.getElementById('feedback-loading-state');
+        const resultFeedback = document.getElementById('feedback-result-state');
+
+        const historyEmpty = document.getElementById('history-empty');
+        const historyList = document.getElementById('history-list');
+        const btnClearHistory = document.getElementById('btn-clear-history');
+
+        // 토스트 알림 함수
+        function showToast(message, icon = 'fa-circle-info', isSuccess = true) {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastText.innerText = message;
+            toastIcon.className = `fa-solid ${icon} ${isSuccess ? 'text-emerald-400' : 'text-rose-400'}`;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        // 2. 이미지 업로드 및 미리보기 핸들러
+        plantImageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    plantImageUrl = event.target.result; // Base64 인코딩 주소
+                    imagePreview.src = plantImageUrl;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                    btnRemoveImage.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // 드래그 앤 드롭 구현
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-emerald-500', 'bg-emerald-50');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-emerald-500', 'bg-emerald-50');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-emerald-500', 'bg-emerald-50');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                plantImageInput.files = e.dataTransfer.files;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    plantImageUrl = event.target.result;
+                    imagePreview.src = plantImageUrl;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                    btnRemoveImage.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                showToast('이미지 파일만 업로드할 수 있습니다.', 'fa-circle-xmark', false);
+            }
+        });
+
+        // 사진 삭제 기능
+        btnRemoveImage.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            plantImageInput.value = '';
+            plantImageUrl = null;
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            btnRemoveImage.classList.add('hidden');
+            showToast('사진이 제거되었습니다.', 'fa-trash-can');
+        });
+
+        // 3. 온도 & 습도 토글 및 조절 기능
+        btnToggleTemp.addEventListener('click', () => {
+            isTempActive = !isTempActive;
+            if (isTempActive) {
+                btnToggleTemp.innerText = '제외';
+                btnToggleTemp.className = 'text-xs px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700';
+                tempVal.innerText = `${tempInput.value} °C`;
+                tempInput.disabled = false;
+            } else {
+                btnToggleTemp.innerText = '포함';
+                btnToggleTemp.className = 'text-xs px-2 py-1 bg-slate-200 text-slate-600 rounded hover:bg-slate-300';
+                tempVal.innerText = '미지정';
+                tempInput.disabled = true;
+            }
+        });
+
+        tempInput.addEventListener('input', (e) => {
+            if (isTempActive) {
+                tempVal.innerText = `${e.target.value} °C`;
+            }
+        });
+
+        btnToggleHumidity.addEventListener('click', () => {
+            isHumidityActive = !isHumidityActive;
+            if (isHumidityActive) {
+                btnToggleHumidity.innerText = '제외';
+                btnToggleHumidity.className = 'text-xs px-2 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700';
+                humidityVal.innerText = `${humidityInput.value} %`;
+                humidityInput.disabled = false;
+            } else {
+                btnToggleHumidity.innerText = '포함';
+                btnToggleHumidity.className = 'text-xs px-2 py-1 bg-slate-200 text-slate-600 rounded hover:bg-slate-300';
+                humidityVal.innerText = '미지정';
+                humidityInput.disabled = true;
+            }
+        });
+
+        humidityInput.addEventListener('input', (e) => {
+            if (isHumidityActive) {
+                humidityVal.innerText = `${e.target.value} %`;
+            }
+        });
+
+        // 초기 인풋들 잠금 처리 (포함 버튼 누르기 전까지)
+        tempInput.disabled = true;
+        humidityInput.disabled = true;
+
+
+        // 4. 모의 AI 진단 피드백 데이터셋 (다양성 제공용)
+        const mockFeedbacks = [
+            {
+                score: 92,
+                analysis: "잎 전반의 균형과 엽록소 상태가 매우 우수합니다. 줄기 역시 튼튼하게 위로 뻗어 건강한 활력을 보여줍니다. 현재의 일조 패턴과 수분 상태가 이 식물에 완벽히 정착해 있는 상태입니다.",
+                actions: ["현재의 관수 주기와 창가 거리를 유지해 주세요.", "성장기가 시작되었으니 가벼운 액체 비료를 2주 뒤 소량 제공해 주면 성장에 탄력을 받습니다.", "잎 표면에 내려앉은 미세 먼지만 젖은 타올로 살짝 닦아주세요."]
+            },
+            {
+                score: 68,
+                analysis: "식물 하단부 잎들이 노랗게 변하는 엽백화 증상이 일부 관찰되고 있습니다. 이는 화분 흙이 과도하게 축축하여 뿌리가 숨을 쉬지 못하는 '과습' 초기 상태이거나, 철분 등의 영양 성분이 부족할 때 생겨납니다.",
+                actions: ["화분 받침대에 물이 고여 있다면 즉시 비워주시고 당분간 물주기를 중단하세요.", "통풍이 강한 베란다로 옮겨 화분 내부의 습기를 털어내야 합니다.", "건조 상태로 돌아온 후, 영양제 스틱을 하나 화분 구석에 꽂아주세요."]
+            },
+            {
+                score: 55,
+                analysis: "잎끝이 심하게 갈색으로 마르고 말려 들어가는 현상이 도드라집니다. 이는 주로 극도로 건조한 공중 습도 및 높은 주변 온도, 혹은 수분 공급 지연이 결합했을 때 나타납니다. 잎 전체가 탈수 위기에 봉착해 있습니다.",
+                actions: ["샤워기로 흙뿐만 아니라 잎 전체를 가볍게 세척하며 수분을 가득 적셔줍니다.", "하루에 2회 이상 분무 스프레이를 사용해 잎 주변의 습도를 보완해 주어야 합니다.", "한여름 직사광선을 피할 수 있는 밝은 음지로 식물의 거처를 당분간 피신시켜 주세요."]
+            }
+        ];
+
+
+        // 5. 폼 제출 및 AI 분석 로직
+        farmForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            if (!plantImageUrl) {
+                showToast('분석을 위해 식물 사진을 꼭 등록해 주세요!', 'fa-circle-xmark', false);
+                return;
+            }
+
+            // 분석 애니메이션 가동
+            initFeedback.classList.add('hidden');
+            resultFeedback.classList.add('hidden');
+            loadingFeedback.classList.remove('hidden');
+
+            setTimeout(() => {
+                const tempText = isTempActive ? `${tempInput.value}°C` : "미지정";
+                const humidityText = isHumidityActive ? `${humidityInput.value}%` : "미지정";
+
+                // 온습도 수치 조건에 따른 피드백 다양성 가중
+                let feedbackResult = mockFeedbacks[0]; 
+                if (isTempActive && tempInput.value > 30) {
+                    feedbackResult = mockFeedbacks[2]; 
+                } else if (isHumidityActive && humidityInput.value > 80) {
+                    feedbackResult = mockFeedbacks[1]; 
+                } else {
+                    feedbackResult = mockFeedbacks[Math.floor(Math.random() * mockFeedbacks.length)];
+                }
+
+                const now = new Date();
+                const dateString = `${now.getFullYear()}. ${String(now.getMonth() + 1).padStart(2, '0')}. ${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+                // 화면에 피드백 갱신
+                document.getElementById('res-plant-title').innerText = "AI 식물 건강 진단서";
+                document.getElementById('res-date').innerText = `진단 일시: ${dateString}`;
+                document.getElementById('res-health-score').innerText = `${feedbackResult.score}점`;
+                document.getElementById('res-analysis').innerText = feedbackResult.analysis;
+
+                const badgeTemp = document.getElementById('badge-temp');
+                const badgeHumidity = document.getElementById('badge-humidity');
+
+                if (isTempActive) {
+                    badgeTemp.innerHTML = `<i class="fa-solid fa-temperature-three-quarters"></i> ${tempText}`;
+                    badgeTemp.classList.remove('hidden');
+                } else {
+                    badgeTemp.classList.add('hidden');
+                }
+
+                if (isHumidityActive) {
+                    badgeHumidity.innerHTML = `<i class="fa-solid fa-droplet"></i> ${humidityText}`;
+                    badgeHumidity.classList.remove('hidden');
+                } else {
+                    badgeHumidity.classList.add('hidden');
+                }
+
+                // 처방 조치 리스트 갱신
+                const actionContainer = document.getElementById('res-action');
+                actionContainer.innerHTML = '';
+                feedbackResult.actions.forEach(act => {
+                    const li = document.createElement('li');
+                    li.innerText = act;
+                    actionContainer.appendChild(li);
+                });
+
+                // UI 상태 전환
+                loadingFeedback.classList.add('hidden');
+                resultFeedback.classList.remove('hidden');
+
+                // 신규 진단건 보존용 객체 구성
+                const record = {
+                    id: Date.now(),
+                    date: dateString,
+                    imageUrl: plantImageUrl,
+                    temp: tempText,
+                    humidity: humidityText,
+                    score: feedbackResult.score,
+                    analysis: feedbackResult.analysis,
+                    actions: feedbackResult.actions
+                };
+
+                saveToDatabase(record);
+                showToast('AI 스마트 진단 결과가 데이터베이스에 성공적으로 기록되었습니다!', 'fa-floppy-disk');
+
+            }, 2000); 
+        });
+
+
+        // 6. 데이터베이스(로컬 저장소) 영구 저장소 비즈니스 로직
+        function saveToDatabase(newRecord) {
+            let records = [];
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    records = JSON.parse(stored);
+                }
+            } catch (err) {
+                console.error("데이터 읽기 실패", err);
+            }
+
+            records.unshift(newRecord); 
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            renderHistoryList();
+        }
+
+        // 특정 기록 삭제
+        function deleteRecord(id) {
+            let records = [];
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    records = JSON.parse(stored);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+
+            records = records.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            renderHistoryList();
+            showToast('진단 기록이 삭제되었습니다.', 'fa-trash');
+        }
+
+        // 전체 데이터 청소
+        btnClearHistory.addEventListener('click', () => {
+            if (confirm('모든 스마트팜 생장 히스토리를 데이터베이스에서 삭제하시겠습니까? 복구할 수 없습니다.')) {
+                localStorage.removeItem(STORAGE_KEY);
+                renderHistoryList();
+                showToast('저장 데이터베이스가 초기화되었습니다.', 'fa-circle-exclamation', false);
+            }
+        });
+
+
+        // 7. 실시간 타임라인 화면 드로잉
+        function renderHistoryList() {
+            let records = [];
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    records = JSON.parse(stored);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+
+            if (records.length === 0) {
+                historyEmpty.classList.remove('hidden');
+                historyList.classList.add('hidden');
+                return;
+            }
+
+            historyEmpty.classList.add('hidden');
+            historyList.classList.remove('hidden');
+            historyList.innerHTML = '';
+
+            records.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = "flex gap-4 p-4 rounded-xl border border-slate-100 hover:border-emerald-100 bg-slate-50/50 hover:bg-white transition-all duration-200 relative group";
+
+                // 삭제 버튼
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = "absolute top-3 right-3 text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity duration-150 p-1";
+                deleteBtn.innerHTML = `<i class="fa-regular fa-trash-can"></i>`;
+                deleteBtn.title = "삭제";
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteRecord(rec.id);
+                };
+                item.appendChild(deleteBtn);
+
+                // 이미지 부분 (object-contain을 적용해 썸네일도 잘림 없이 원본 비율 유지)
+                const imgContainer = document.createElement('div');
+                imgContainer.className = "w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-slate-200/60 border border-slate-100";
+                const img = document.createElement('img');
+                img.src = rec.imageUrl;
+                img.className = "w-full h-full object-contain";
+                img.alt = "히스토리 이미지";
+                imgContainer.appendChild(img);
+                item.appendChild(imgContainer);
+
+                // 설명 부분
+                const detailContainer = document.createElement('div');
+                detailContainer.className = "flex-1 min-w-0";
+
+                const header = document.createElement('div');
+                header.className = "flex items-center gap-2 mb-1";
+                header.innerHTML = `
+                    <span class="text-xs font-semibold text-slate-400">${rec.date}</span>
+                    <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">${rec.score}점</span>
+                `;
+                detailContainer.appendChild(header);
+
+                // 온습도 배지들 추가
+                const badges = document.createElement('div');
+                badges.className = "flex gap-1.5 text-[10px] mb-1.5";
+                if (rec.temp && rec.temp !== '미지정') {
+                    badges.innerHTML += `<span class="bg-amber-50 text-amber-600 px-1.5 py-0.2 rounded border border-amber-100/50"><i class="fa-solid fa-temperature-three-quarters text-[8px]"></i> ${rec.temp}</span>`;
+                }
+                if (rec.humidity && rec.humidity !== '미지정') {
+                    badges.innerHTML += `<span class="bg-blue-50 text-blue-600 px-1.5 py-0.2 rounded border border-blue-100/50"><i class="fa-solid fa-droplet text-[8px]"></i> ${rec.humidity}</span>`;
+                }
+                detailContainer.appendChild(badges);
+
+                const summary = document.createElement('p');
+                summary.className = "text-xs text-slate-600 truncate";
+                summary.innerText = rec.analysis;
+                detailContainer.appendChild(summary);
+
+                item.appendChild(detailContainer);
+
+                // 아이템 클릭 시 피드백 메인 패널에 해당 데이터 다시 로딩해주는 기능
+                item.classList.add('cursor-pointer');
+                item.addEventListener('click', () => {
+                    loadHistoryToMain(rec);
+                });
+
+                historyList.appendChild(item);
+            });
+        }
+
+        // 히스토리 목록에서 클릭 시 메인 결과창에 복구하기
+        function loadHistoryToMain(rec) {
+            initFeedback.classList.add('hidden');
+            loadingFeedback.classList.add('hidden');
+            resultFeedback.classList.remove('hidden');
+
+            document.getElementById('res-plant-title').innerText = "AI 식물 건강 진단서 (기록 복원)";
+            document.getElementById('res-date').innerText = `진단 일시: ${rec.date}`;
+            document.getElementById('res-health-score').innerText = `${rec.score}점`;
+            document.getElementById('res-analysis').innerText = rec.analysis;
+
+            const badgeTemp = document.getElementById('badge-temp');
+            const badgeHumidity = document.getElementById('badge-humidity');
+
+            if (rec.temp && rec.temp !== '미지정') {
+                badgeTemp.innerHTML = `<i class="fa-solid fa-temperature-three-quarters"></i> ${rec.temp}`;
+                badgeTemp.classList.remove('hidden');
+            } else {
+                badgeTemp.classList.add('hidden');
+            }
+
+            if (rec.humidity && rec.humidity !== '미지정') {
+                badgeHumidity.innerHTML = `<i class="fa-solid fa-droplet"></i> ${rec.humidity}`;
+                badgeHumidity.classList.remove('hidden');
+            } else {
+                badgeHumidity.classList.add('hidden');
+            }
+
+            const actionContainer = document.getElementById('res-action');
+            actionContainer.innerHTML = '';
+            rec.actions.forEach(act => {
+                const li = document.createElement('li');
+                li.innerText = act;
+                actionContainer.appendChild(li);
+            });
+
+            feedbackPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('과거 진단 데이터를 복원했습니다.', 'fa-arrow-rotate-left');
+        }
+
+        // 최초 실행 시 히스토리 로드
+        window.onload = function() {
+            renderHistoryList();
+        }
+    </script>
+</body>
+</html>
